@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus Catastrophe</title>
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Space+Mono:wght@400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d1a;
+    --panel: #13132a;
+    --border: #2a2a50;
+    --accent: #ffdd57;
+    --red: #ff4d6d;
+    --green: #57ffb8;
+    --blue: #57b8ff;
+    --purple: #c084fc;
+    --orange: #ff9a3c;
+    --text: #e8e8f0;
+    --muted: #8888aa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(192,132,252,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 90%, rgba(87,184,255,0.06) 0%, transparent 60%);
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.05) 2px,
+      rgba(0,0,0,0.05) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  #screen {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* === HEADER === */
+  #header {
+    text-align: center;
+    padding: 20px 0 10px;
+    position: relative;
+  }
+
+  #header h1 {
+    font-family: 'Permanent Marker', cursive;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    color: var(--accent);
+    text-shadow:
+      3px 3px 0 var(--red),
+      6px 6px 0 rgba(255,77,109,0.3);
+    letter-spacing: 2px;
+    animation: titleWobble 4s ease-in-out infinite;
+  }
+
+  @keyframes titleWobble {
+    0%, 100% { transform: rotate(-1deg); }
+    50% { transform: rotate(1deg); }
+  }
+
+  #day-display {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  /* === STATS BAR === */
+  #stats-panel {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .stat-block {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-block::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .stat-block.grades::before { background: var(--green); }
+  .stat-block.sleep::before  { background: var(--blue); }
+  .stat-block.energy::before { background: var(--orange); }
+  .stat-block.stress::before { background: var(--red); }
+
+  .stat-label {
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .stat-val {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .stat-block.grades .stat-val { color: var(--green); }
+  .stat-block.sleep .stat-val  { color: var(--blue); }
+  .stat-block.energy .stat-val { color: var(--orange); }
+  .stat-block.stress .stat-val { color: var(--red); }
+
+  .stat-bar-bg {
+    height: 6px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .stat-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(.25,.8,.25,1);
+  }
+
+  .stat-block.grades .stat-bar-fill { background: var(--green); }
+  .stat-block.sleep .stat-bar-fill  { background: var(--blue); }
+  .stat-block.energy .stat-bar-fill { background: var(--orange); }
+  .stat-block.stress .stat-bar-fill { background: var(--red); }
+
+  /* === MAIN AREA === */
+  #main-area {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 16px;
+    flex: 1;
+  }
+
+  /* === LOG PANEL === */
+  #log-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 300px;
+  }
+
+  #log-title {
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+
+  #log-entries {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 280px;
+    padding-right: 4px;
+  }
+
+  #log-entries::-webkit-scrollbar { width: 3px; }
+  #log-entries::-webkit-scrollbar-track { background: transparent; }
+  #log-entries::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  .log-entry {
+    font-size: 0.78rem;
+    line-height: 1.5;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border-left: 3px solid transparent;
+    animation: slideIn 0.3s ease;
+    background: rgba(255,255,255,0.02);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .log-entry.event   { border-color: var(--purple); color: var(--purple); }
+  .log-entry.good    { border-color: var(--green); }
+  .log-entry.bad     { border-color: var(--red); }
+  .log-entry.neutral { border-color: var(--muted); color: var(--muted); }
+  .log-entry.warn    { border-color: var(--orange); color: var(--orange); }
+
+  /* === EVENT BANNER === */
+  #event-banner {
+    background: rgba(192,132,252,0.08);
+    border: 1px solid rgba(192,132,252,0.3);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-family: 'Caveat', cursive;
+    font-size: 1.1rem;
+    color: var(--purple);
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.3s ease;
+  }
+
+  #event-banner.active {
+    background: rgba(255,77,109,0.1);
+    border-color: rgba(255,77,109,0.4);
+    color: var(--red);
+    animation: bannerPulse 0.5s ease;
+  }
+
+  @keyframes bannerPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.01); }
+    100% { transform: scale(1); }
+  }
+
+  /* === ACTIONS PANEL === */
+  #actions-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #actions-title {
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .action-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    text-align: left;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .action-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--btn-color, white);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .action-btn:hover::after { opacity: 0.04; }
+
+  .action-btn:hover {
+    border-color: var(--btn-color, var(--accent));
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+
+  .action-btn:active { transform: translateY(0); }
+
+  .action-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+
+  .btn-icon { font-size: 1.3rem; margin-right: 8px; }
+
+  .btn-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .btn-desc {
+    font-size: 0.65rem;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .btn-effects {
+    margin-top: 8px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .effect-tag {
+    font-size: 0.6rem;
+    padding: 2px 7px;
+    border-radius: 99px;
+    border: 1px solid;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  /* === TIME PROGRESS === */
+  #time-bar-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #time-label {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  #time-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  #time-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--orange));
+    transition: width 0.5s ease;
+  }
+
+  #time-pct {
+    font-size: 0.7rem;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  /* === OVERLAY (start / game over / win) === */
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    backdrop-filter: blur(6px);
+  }
+
+  #overlay-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px 48px;
+    max-width: 480px;
+    width: 90%;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #overlay-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--purple), var(--accent), var(--green));
+  }
+
+  #overlay-title {
+    font-family: 'Permanent Marker', cursive;
+    font-size: 2.4rem;
+    margin-bottom: 12px;
+    line-height: 1.1;
+  }
+
+  #overlay-sub {
+    font-family: 'Caveat', cursive;
+    font-size: 1.2rem;
+    color: var(--muted);
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+
+  #overlay-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .overlay-stat {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 0.75rem;
+  }
+
+  .overlay-stat-val {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+  }
+
+  #start-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 36px;
+    font-family: 'Permanent Marker', cursive;
+    font-size: 1.3rem;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 20px rgba(255,221,87,0.3);
+  }
+
+  #start-btn:hover {
+    transform: scale(1.05) rotate(-1deg);
+    box-shadow: 0 6px 30px rgba(255,221,87,0.5);
+  }
+
+  /* === MASCOT === */
+  #mascot {
+    font-size: 2.8rem;
+    text-align: center;
+    animation: bounce 1.5s ease-in-out infinite;
+    display: inline-block;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  /* Flashing warn for low stats */
+  .stat-block.danger .stat-val {
+    animation: flashDanger 0.8s ease infinite;
+  }
+
+  @keyframes flashDanger {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Stat change flash */
+  @keyframes flashUp {
+    0%   { background: rgba(87,255,184,0.25); transform: scale(1.04); }
+    100% { background: transparent; transform: scale(1); }
+  }
+  @keyframes flashDown {
+    0%   { background: rgba(255,77,109,0.25); transform: scale(1.04); }
+    100% { background: transparent; transform: scale(1); }
+  }
+  .stat-block.flash-up   { animation: flashUp   0.5s ease forwards; }
+  .stat-block.flash-down { animation: flashDown 0.5s ease forwards; }
+
+  /* Floating delta indicator */
+  .stat-delta {
+    position: absolute;
+    top: 8px; right: 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    pointer-events: none;
+    animation: floatUp 1.2s ease forwards;
+    z-index: 10;
+  }
+  .stat-delta.pos { color: var(--green); }
+  .stat-delta.neg { color: var(--red); }
+
+  @keyframes floatUp {
+    0%   { opacity: 1; transform: translateY(0); }
+    80%  { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-28px); }
+  }
+
+  /* Grade letter display */
+  #grade-letter {
+    font-family: 'Permanent Marker', cursive;
+    font-size: 0.95rem;
+    margin-left: 6px;
+  }
+
+  @media (max-width: 640px) {
+    #main-area { grid-template-columns: 1fr; }
+    #stats-panel { grid-template-columns: repeat(2, 1fr); }
+    #overlay-box { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="screen">
+  <div id="header">
+    <h1>CAMPUS CATASTROPHE</h1>
+    <div id="day-display">FINALS WEEK — DAY <span id="day-num">1</span> OF 7</div>
+  </div>
+
+  <div id="stats-panel">
+    <div class="stat-block grades" id="block-grades">
+      <div class="stat-label">Grades</div>
+      <div class="stat-val" id="val-grades">75<span id="grade-letter">C</span></div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-grades" style="width:75%"></div></div>
+    </div>
+    <div class="stat-block sleep" id="block-sleep">
+      <div class="stat-label">Sleep</div>
+      <div class="stat-val" id="val-sleep">70</div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-sleep" style="width:70%"></div></div>
+    </div>
+    <div class="stat-block energy" id="block-energy">
+      <div class="stat-label">Energy</div>
+      <div class="stat-val" id="val-energy">80</div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-energy" style="width:80%"></div></div>
+    </div>
+    <div class="stat-block stress" id="block-stress">
+      <div class="stat-label">Stress</div>
+      <div class="stat-val" id="val-stress">30</div>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-stress" style="width:30%"></div></div>
+    </div>
+  </div>
+
+  <div id="time-bar-wrap">
+    <div id="time-label">Week Progress</div>
+    <div id="time-bar-bg"><div id="time-bar-fill" style="width:0%"></div></div>
+    <div id="time-pct">0%</div>
+  </div>
+
+  <div id="event-banner">
+    <span>📋</span>
+    <span id="event-text">Finals week begins... good luck. You're going to need it.</span>
+  </div>
+
+  <div id="main-area">
+    <div id="log-panel">
+      <div id="log-title">📓 Campus Chronicle</div>
+      <div id="log-entries"></div>
+    </div>
+
+    <div id="actions-panel">
+      <div id="actions-title">⚡ What do you do?</div>
+
+      <button class="action-btn" style="--btn-color: var(--green)" onclick="doAction('study')">
+        <span class="btn-icon">📚</span>
+        <span class="btn-name">Cram Session</span>
+        <span class="btn-desc">Hit the books hard</span>
+        <div class="btn-effects">
+          <span class="effect-tag" style="color:var(--green);border-color:var(--green)">+Grades</span>
+          <span class="effect-tag" style="color:var(--red);border-color:var(--red)">+Stress</span>
+          <span class="effect-tag" style="color:var(--orange);border-color:var(--orange)">-Energy</span>
+        </div>
+      </button>
+
+      <button class="action-btn" style="--btn-color: var(--blue)" onclick="doAction('sleep')">
+        <span class="btn-icon">😴</span>
+        <span class="btn-name">Power Nap</span>
+        <span class="btn-desc">Catch some Z's</span>
+        <div class="btn-effects">
+          <span class="effect-tag" style="color:var(--blue);border-color:var(--blue)">+Sleep</span>
+          <span class="effect-tag" style="color:var(--orange);border-color:var(--orange)">+Energy</span>
+          <span class="effect-tag" style="color:var(--red);border-color:var(--red)">-Stress</span>
+          <span class="effect-tag" style="color:var(--green);border-color:var(--green)">-Grades</span>
+        </div>
+      </button>
+
+      <button class="action-btn" style="--btn-color: var(--orange)" onclick="doAction('eat')">
+        <span class="btn-icon">🍕</span>
+        <span class="btn-name">Fuel Up</span>
+        <span class="btn-desc">Dining hall or vending machine</span>
+        <div class="btn-effects">
+          <span class="effect-tag" style="color:var(--orange);border-color:var(--orange)">+Energy</span>
+          <span class="effect-tag" style="color:var(--red);border-color:var(--red)">-Stress</span>
+        </div>
+      </button>
+
+      <button class="action-btn" style="--btn-color: var(--purple)" onclick="doAction('relax')">
+        <span class="btn-icon">🎮</span>
+        <span class="btn-name">Take a Break</span>
+        <span class="btn-desc">Scroll, game, vibe out</span>
+        <div class="btn-effects">
+          <span class="effect-tag" style="color:var(--red);border-color:var(--red)">-Stress</span>
+          <span class="effect-tag" style="color:var(--orange);border-color:var(--orange)">+Energy</span>
+          <span class="effect-tag" style="color:var(--green);border-color:var(--green)">-Grades</span>
+        </div>
+      </button>
+
+      <button class="action-btn" style="--btn-color: var(--accent)" onclick="doAction('coffee')">
+        <span class="btn-icon">☕</span>
+        <span class="btn-name">Espresso Shot</span>
+        <span class="btn-desc">Double shot, no regrets</span>
+        <div class="btn-effects">
+          <span class="effect-tag" style="color:var(--orange);border-color:var(--orange)">++Energy</span>
+          <span class="effect-tag" style="color:var(--red);border-color:var(--red)">+Stress</span>
+          <span class="effect-tag" style="color:var(--blue);border-color:var(--blue)">-Sleep</span>
+        </div>
+      </button>
+
+      <button class="action-btn" style="--btn-color: var(--green)" onclick="doAction('studyGroup')">
+        <span class="btn-icon">👥</span>
+        <span class="btn-name">Study Group</span>
+        <span class="btn-desc">Strength in numbers</span>
+        <div class="btn-effects">
+          <span class="effect-tag" style="color:var(--green);border-color:var(--green)">++Grades</span>
+          <span class="effect-tag" style="color:var(--red);border-color:var(--red)">-Stress</span>
+          <span class="effect-tag" style="color:var(--orange);border-color:var(--orange)">-Energy</span>
+        </div>
+      </button>
+
+    </div>
+  </div>
+</div>
+
+<!-- Overlay -->
+<div id="overlay">
+  <div id="overlay-box">
+    <div id="mascot">🎓</div>
+    <div id="overlay-title" style="color:var(--accent)">Campus Catastrophe</div>
+    <div id="overlay-sub">
+      Survive finals week without letting your Sleep, Energy, or Grades hit zero — and don't let Stress max out! Make 3 decisions per day for 7 days.
+    </div>
+    <div id="overlay-stats" style="display:none"></div>
+    <button id="start-btn" onclick="startGame()">SURVIVE FINALS →</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// GAME STATE
+// ============================================================
+const TOTAL_TURNS = 21; // 3 actions per day, 7 days
+
+const state = {
+  grades: 75,
+  sleep: 70,
+  energy: 80,
+  stress: 30,
+  turn: 0,
+  day: 1,
+  turnsThisDay: 0,
+  gameOver: false,
+  won: false,
+};
+
+const EVENTS = [
+  // --- BAD ---
+  { text: "🚨 Pop quiz surprise! Professor caught you completely off guard.", grades: -12, stress: +18, energy: -8 },
+  { text: "💻 Your laptop died mid-essay. Had to retype everything from scratch.", stress: +22, energy: -14, sleep: -8 },
+  { text: "📢 Fire drill at 2am. Thanks a lot, Building C.", sleep: -18, energy: -12, stress: +12 },
+  { text: "🎉 Roommate threw a rager. Zero sleep. Zero studying.", grades: -14, stress: +18, sleep: -16, energy: -10 },
+  { text: "😴 Accidental all-nighter. Your body is a crime scene.", sleep: -22, energy: -18, stress: +14 },
+  { text: "☕ The campus coffee machines are ALL broken. True horror.", energy: -14, stress: +16, sleep: -8 },
+  { text: "🌧️ Missed the bus. Walked to campus in the rain. Soaked.", energy: -14, stress: +12, sleep: -6 },
+  { text: "😱 Realized you've been studying the wrong chapter all week!", grades: -18, stress: +24 },
+  { text: "🤒 Woke up sick. Body aches, can barely focus.", sleep: -12, energy: -18, stress: +14, grades: -6 },
+  { text: "📱 Doom-scrolled for 3 hours. Time is a flat circle.", energy: -10, grades: -8, sleep: -6 },
+  { text: "🔔 Canvas just notified you: exam is worth 60% of your grade.", stress: +22, grades: -5 },
+  { text: "🚿 Cold water only. The dorm boiler is broken again.", energy: -10, stress: +10, sleep: -8 },
+  { text: "🍔 Dining hall is closed. Survived on vending machine sadness.", energy: -14, stress: +10 },
+  { text: "😤 Group chat exploded with drama. Can't focus at all.", stress: +14, grades: -8, energy: -6 },
+  { text: "📵 WiFi down in the library. Everything is pain.", grades: -10, stress: +16, energy: -8 },
+  { text: "🪑 Your study spot was taken. Sat in the hallway floor.", energy: -8, stress: +10, grades: -6 },
+  { text: "🌡️ It's 95°F in your dorm room. AC is broken.", sleep: -14, energy: -12, stress: +12 },
+  { text: "💸 Financial aid email. Stress on top of stress.", stress: +20, energy: -8 },
+  { text: "📞 Parent called. Long guilt trip about grades.", stress: +16, grades: -5, energy: -8 },
+  { text: "🐛 Found a bug in your code — project due in 2 hours.", grades: -10, stress: +22, energy: -12, sleep: -6 },
+
+  // --- GOOD ---
+  { text: "🍕 Free pizza in the student lounge! Unexpected W.", energy: +18, stress: -14 },
+  { text: "📖 Found legendary study notes posted online. Blessed.", grades: +16, stress: -12 },
+  { text: "👨‍🏫 Professor dropped a direct hint about the exam. Nice.", grades: +18, stress: -14 },
+  { text: "🏃 Ran into your study buddy. Pep talk acquired.", stress: -18, energy: +10 },
+  { text: "📝 Study session clicked perfectly. Everything made sense.", grades: +14, stress: -10, energy: -6 },
+  { text: "🎵 Found the perfect focus playlist. Brain entered flow state.", grades: +12, stress: -12, energy: +6 },
+  { text: "💪 Power hour! Absorbed an entire chapter in 45 minutes.", grades: +14, energy: +6, stress: -8 },
+  { text: "☀️ Went for a quick walk. Actually felt human again.", stress: -16, energy: +14, sleep: +8 },
+  { text: "🧃 Someone left snacks in the common room. Fuel acquired.", energy: +16, stress: -10 },
+  { text: "📬 Extra credit opportunity posted. You jumped on it.", grades: +12, stress: -6 },
+  { text: "🛏️ Crashed early by accident and actually got 8 hours.", sleep: +20, energy: +14, stress: -12 },
+  { text: "🤝 TA held an extra review session. You crushed it.", grades: +16, stress: -10, energy: -6 },
+  { text: "🧘 Campus meditation session. Mind surprisingly cleared.", stress: -20, energy: +10, sleep: +8 },
+
+  // --- CHAOTIC MIXED ---
+  { text: "🎲 Flipped a coin on which chapter to study. Might pay off...", grades: +10, stress: +10 },
+  { text: "⚡ Power outage for 30 mins. Spooky but oddly peaceful.", stress: -8, sleep: +8, grades: -6 },
+  { text: "🎓 Senior told you this prof always tests the same 3 topics.", grades: +10, stress: +8 },
+  { text: "🦆 A duck got into the library. Chaos, but your mood improved.", stress: -12, energy: +6, grades: -4 },
+  { text: "🔔 Exam reminder notification. Reality hits hard.", stress: +18, grades: +6 },
+  { text: "🌙 Pulled a late night. Grades up, body destroyed.", grades: +10, sleep: -14, energy: -12, stress: +10 },
+];
+
+const ACTIONS = {
+  study:      { grades: +12, stress: +10, energy: -12 },
+  sleep:      { sleep: +20, energy: +15, stress: -12, grades: -5 },
+  eat:        { energy: +18, stress: -10 },
+  relax:      { stress: -18, energy: +10, grades: -8 },
+  coffee:     { energy: +25, stress: +8, sleep: -12 },
+  studyGroup: { grades: +18, stress: -8, energy: -10 },
+};
+
+const ACTION_LOG = {
+  study:      ["hit the books solo.", "crammed until your eyes crossed.", "buried yourself in notes.", "studied like your GPA depended on it (it does)."],
+  sleep:      ["napped like a champ.", "finally got some sleep.", "zoned out for a bit.", "caught some precious Z's."],
+  eat:        ["grabbed something from the dining hall.", "raided the vending machine.", "found leftover pizza. Jackpot.", "fueled up for the grind."],
+  relax:      ["played games and forgot about exams for a bit.", "took a social media spiral break.", "watched random videos. No regrets.", "chilled and reset the brain."],
+  coffee:     ["downed a triple espresso.", "chugged that campus dark roast.", "caffeinated dangerously.", "went full coffee mode."],
+  studyGroup: ["hit the library with your crew.", "grinded with your study group.", "taught others and learned yourself.", "group-studied until they kicked you out."],
+};
+
+// ============================================================
+// HELPERS
+// ============================================================
+function clamp(v, lo = 0, hi = 100) { return Math.max(lo, Math.min(hi, v)); }
+
+function gradeLetter(g) {
+  if (g >= 93) return 'A+';
+  if (g >= 90) return 'A';
+  if (g >= 87) return 'A-';
+  if (g >= 83) return 'B+';
+  if (g >= 80) return 'B';
+  if (g >= 77) return 'B-';
+  if (g >= 73) return 'C+';
+  if (g >= 70) return 'C';
+  if (g >= 67) return 'C-';
+  if (g >= 63) return 'D+';
+  if (g >= 60) return 'D';
+  return 'F';
+}
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+// ============================================================
+// UI UPDATES
+// ============================================================
+function updateUI() {
+  const s = state;
+
+  // Stats
+  document.getElementById('val-grades').innerHTML = `${Math.round(s.grades)}<span id="grade-letter">${gradeLetter(s.grades)}</span>`;
+  document.getElementById('val-sleep').textContent  = Math.round(s.sleep);
+  document.getElementById('val-energy').textContent = Math.round(s.energy);
+  document.getElementById('val-stress').textContent = Math.round(s.stress);
+
+  document.getElementById('bar-grades').style.width = `${s.grades}%`;
+  document.getElementById('bar-sleep').style.width  = `${s.sleep}%`;
+  document.getElementById('bar-energy').style.width = `${s.energy}%`;
+  document.getElementById('bar-stress').style.width = `${s.stress}%`;
+
+  // Danger classes
+  ['grades','sleep','energy'].forEach(k => {
+    document.getElementById('block-'+k).classList.toggle('danger', state[k] < 20);
+  });
+  document.getElementById('block-stress').classList.toggle('danger', state.stress > 80);
+
+  // Day
+  document.getElementById('day-num').textContent = s.day;
+
+  // Time bar
+  const pct = Math.round((s.turn / TOTAL_TURNS) * 100);
+  document.getElementById('time-bar-fill').style.width = pct + '%';
+  document.getElementById('time-pct').textContent = pct + '%';
+}
+
+function addLog(msg, type = 'neutral') {
+  const el = document.createElement('div');
+  el.className = `log-entry ${type}`;
+  el.textContent = msg;
+  const log = document.getElementById('log-entries');
+  log.prepend(el);
+  if (log.children.length > 40) log.removeChild(log.lastChild);
+}
+
+function showEvent(ev) {
+  const banner = document.getElementById('event-banner');
+  document.getElementById('event-text').textContent = ev.text;
+  banner.className = 'active';
+  setTimeout(() => banner.className = '', 2500);
+}
+
+function clearEvent() {
+  document.getElementById('event-banner').className = '';
+  document.getElementById('event-text').textContent = 'Choose your next action wisely...';
+}
+
+// ============================================================
+// GAME LOGIC
+// ============================================================
+function startGame() {
+  // Reset
+  state.grades = 75; state.sleep = 70; state.energy = 80; state.stress = 30;
+  state.turn = 0; state.day = 1; state.turnsThisDay = 0;
+  state.gameOver = false; state.won = false;
+
+  document.getElementById('log-entries').innerHTML = '';
+  document.getElementById('overlay').style.display = 'none';
+
+  addLog('📅 Day 1 of Finals Week. Let\'s get it.', 'neutral');
+  addLog('⚠️ Keep Sleep, Energy, & Grades above 0. Keep Stress below 100.', 'warn');
+  updateUI();
+  clearEvent();
+  setButtonsDisabled(false);
+}
+
+function setButtonsDisabled(val) {
+  document.querySelectorAll('.action-btn').forEach(b => b.disabled = val);
+}
+
+// Flash a stat block and show floating delta
+function flashStat(key, delta) {
+  if (delta === 0) return;
+  const block = document.getElementById('block-' + key);
+  if (!block) return;
+
+  // Remove old flash classes
+  block.classList.remove('flash-up', 'flash-down');
+  void block.offsetWidth; // reflow to restart animation
+  block.classList.add(delta > 0 ? 'flash-up' : 'flash-down');
+
+  // Floating delta label
+  const tag = document.createElement('div');
+  tag.className = 'stat-delta ' + (delta > 0 ? 'pos' : 'neg');
+  tag.textContent = (delta > 0 ? '+' : '') + delta;
+  block.style.position = 'relative';
+  block.appendChild(tag);
+  setTimeout(() => { if (tag.parentNode) tag.parentNode.removeChild(tag); }, 1300);
+}
+
+// Apply a set of stat changes with flash animations
+function applyEffects(effects) {
+  const statKeys = ['grades', 'sleep', 'energy', 'stress'];
+  statKeys.forEach(k => {
+    if (effects[k] !== undefined && effects[k] !== 0) {
+      const before = state[k];
+      state[k] = clamp(state[k] + effects[k]);
+      const actual = Math.round(state[k] - before);
+      if (actual !== 0) flashStat(k, actual);
+    }
+  });
+}
+
+function doAction(key) {
+  if (state.gameOver) return;
+  setButtonsDisabled(true);
+
+  const effects = ACTIONS[key];
+  const desc = pick(ACTION_LOG[key]);
+
+  // Apply action effects with flash
+  applyEffects(effects);
+  addLog(`▶ You ${desc}`, 'good');
+
+  state.turn++;
+  state.turnsThisDay++;
+
+  // Always fire an event (70% chance) — guaranteed on turn 1 and day transitions
+  const forceEvent = state.turnsThisDay === 1; // always on fresh day start
+  const fireEvent  = forceEvent || Math.random() < 0.72;
+
+  let eventDelay = 400;
+
+  if (fireEvent) {
+    const ev = pick(EVENTS);
+    showEvent(ev);
+    setTimeout(() => {
+      applyEffects(ev); // applies numeric keys and flashes
+      addLog(`🎲 EVENT: ${ev.text}`, 'event');
+      updateUI();
+      checkEndConditions();
+    }, eventDelay);
+  } else {
+    clearEvent();
+    updateUI();
+    checkEndConditions();
+  }
+
+  // New day every 3 turns
+  if (state.turnsThisDay >= 3 && state.turn < TOTAL_TURNS) {
+    state.day++;
+    state.turnsThisDay = 0;
+    // Escalating daily passive drain (gets worse each day)
+    const dayPressure = Math.min(state.day, 7);
+    const passiveDrain = { stress: 5 + dayPressure, sleep: -7 - dayPressure, energy: -5 - dayPressure };
+
+    const logDelay = fireEvent ? eventDelay + 500 : 200;
+    setTimeout(() => {
+      applyEffects(passiveDrain);
+      addLog(`🌅 Day ${state.day} of 7 begins. Pressure is building.`, 'warn');
+      updateUI();
+      checkEndConditions();
+    }, logDelay);
+  }
+
+  const unlockDelay = fireEvent ? eventDelay + 900 : 300;
+  if (!state.gameOver) {
+    setTimeout(() => { if (!state.gameOver) setButtonsDisabled(false); }, unlockDelay);
+  }
+}
+
+function checkEndConditions() {
+  const s = state;
+  let reason = '';
+
+  if (s.sleep <= 0)   reason = 'You collapsed from sleep deprivation.';
+  else if (s.energy <= 0) reason = 'You ran out of energy entirely. Game over.';
+  else if (s.grades <= 0) reason = 'Your grades flatlined. Academic probation.';
+  else if (s.stress >= 100) reason = 'Stress overload! You had a full breakdown.';
+
+  if (reason) {
+    state.gameOver = true;
+    setButtonsDisabled(true);
+    showOverlay(false, reason);
+    return;
+  }
+
+  if (s.turn >= TOTAL_TURNS) {
+    state.won = true;
+    state.gameOver = true;
+    setButtonsDisabled(true);
+    showOverlay(true, '');
+  }
+}
+
+function showOverlay(won, reason) {
+  const overlay = document.getElementById('overlay');
+  const title   = document.getElementById('overlay-title');
+  const sub     = document.getElementById('overlay-sub');
+  const statsEl = document.getElementById('overlay-stats');
+  const btn     = document.getElementById('start-btn');
+  const mascot  = document.getElementById('mascot');
+
+  overlay.style.display = 'flex';
+
+  if (won) {
+    mascot.textContent = '🎓';
+    title.style.color = 'var(--green)';
+    title.textContent = 'YOU SURVIVED!';
+    sub.textContent = `Finals week is over! You made it through the chaos. Final grade: ${gradeLetter(state.grades)} (${Math.round(state.grades)})`;
+  } else {
+    mascot.textContent = '💀';
+    title.style.color = 'var(--red)';
+    title.textContent = 'WIPED OUT';
+    sub.textContent = reason + ` You made it to Day ${state.day}.`;
+  }
+
+  statsEl.style.display = 'grid';
+  statsEl.innerHTML = `
+    <div class="overlay-stat"><span class="overlay-stat-val" style="color:var(--green)">${Math.round(state.grades)}</span>Final Grade</div>
+    <div class="overlay-stat"><span class="overlay-stat-val" style="color:var(--blue)">${Math.round(state.sleep)}</span>Sleep Left</div>
+    <div class="overlay-stat"><span class="overlay-stat-val" style="color:var(--orange)">${Math.round(state.energy)}</span>Energy Left</div>
+    <div class="overlay-stat"><span class="overlay-stat-val" style="color:var(--red)">${Math.round(state.stress)}</span>Stress Level</div>
+  `;
+
+  btn.textContent = 'TRY AGAIN →';
+}
+
+// Boot
+updateUI();
+</script>
+</body>
+</html>
